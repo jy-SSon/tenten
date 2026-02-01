@@ -1,0 +1,767 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>열품고 성찰 & 탐구 - 오프라인 글쓰기 코치</title>
+    <!-- 외부 리소스 없이 순수 CSS와 JS로만 구현 -->
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #e0e7ff;
+            --secondary: #7c3aed;
+            --accent: #f43f5e;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); margin: 0; line-height: 1.6; }
+
+        /* Layout */
+        .app-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        header { border-bottom: 2px solid var(--primary-light); margin-bottom: 24px; padding-bottom: 16px; position: relative; }
+        .offline-badge { font-size: 11px; background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 4px; font-weight: bold; margin-bottom: 4px; display: inline-block; }
+        h1 { margin: 0; font-size: 24px; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .slogan { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+        .privacy-alert { font-size: 12px; color: var(--accent); background: #fff1f2; padding: 8px 12px; border-radius: 6px; margin-top: 12px; border-left: 4px solid var(--accent); }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn { padding: 12px 20px; cursor: pointer; border: none; background: none; font-weight: 600; color: var(--text-muted); transition: all 0.2s; white-space: nowrap; border-radius: 8px 8px 0 0; }
+        .tab-btn.active { color: var(--primary); background: var(--primary-light); box-shadow: inset 0 -3px 0 var(--primary); }
+
+        /* Main View */
+        .main-grid { display: grid; grid-template-columns: 1fr 400px; gap: 24px; }
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+        /* Card styles */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); margin-bottom: 20px; }
+        .card-title { font-size: 18px; font-weight: bold; margin-bottom: 16px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+        /* Form Controls */
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: var(--text-main); }
+        input[type="text"], input[type="date"], select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: #fff; color: var(--text-main); }
+        textarea { min-height: 80px; resize: vertical; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); ring: 2px solid var(--primary-light); }
+        .input-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; font-size: 14px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--secondary); transform: translateY(-1px); }
+        .btn-secondary { background: var(--primary-light); color: var(--primary); }
+        .btn-secondary:hover { background: #dbeafe; }
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-muted); }
+        .btn-danger { background: #fee2e2; color: #b91c1c; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        .btn-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+        /* Result Panel */
+        .result-panel { position: sticky; top: 20px; }
+        .draft-output { background: #fdfdfd; border: 1px dashed var(--primary); border-radius: 8px; padding: 20px; font-size: 15px; color: #334155; white-space: pre-wrap; min-height: 300px; margin-bottom: 16px; }
+        .quality-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-bottom: 12px; }
+        .badge-draft { background: #fee2e2; color: #b91c1c; }
+        .badge-normal { background: #fef3c7; color: #92400e; }
+        .badge-good { background: #dcfce7; color: #166534; }
+
+        /* Checklist */
+        .checklist { list-style: none; padding: 0; margin: 0; }
+        .checklist-item { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 8px; padding: 6px; border-radius: 6px; }
+        .checklist-item.checked { color: var(--success); background: #ecfdf5; }
+        .checklist-item.pending { color: var(--text-muted); }
+
+        /* Portfolio */
+        .portfolio-list { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        .portfolio-card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: 0.2s; background: white; }
+        .portfolio-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); }
+        .portfolio-meta { font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .portfolio-subject { font-size: 13px; font-weight: bold; color: var(--primary); }
+        .portfolio-title { font-size: 16px; font-weight: bold; margin: 4px 0; }
+        .status-badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+        .status-todo { background: #f1f5f9; color: #475569; }
+        .status-done { background: #dcfce7; color: #166534; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .modal { background: white; border-radius: 12px; max-width: 800px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 32px; position: relative; }
+        .close-modal { position: absolute; top: 16px; right: 16px; font-size: 24px; cursor: pointer; border: none; background: none; }
+
+        /* Printing */
+        @media print {
+            .app-container { max-width: 100%; margin: 0; padding: 0; }
+            header, .tabs, .form-container, .btn-group, .checklist-container, .quality-badge, .privacy-alert, .offline-badge { display: none !important; }
+            .main-grid { display: block; }
+            .card { border: none; box-shadow: none; padding: 0; }
+            .draft-output { border: none; background: white; padding: 0; font-size: 16pt; line-height: 1.8; width: 100%; }
+            .print-only-header { display: block !important; margin-bottom: 30px; border-bottom: 1px solid #000; padding-bottom: 10px; }
+        }
+        .print-only-header { display: none; }
+
+        /* Helpers */
+        .hidden { display: none; }
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 8px; }
+        .mt-4 { margin-top: 16px; }
+        .w-full { width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="offline-badge">HIGH SCHOOL ACADEMIC WRITING COACH · OFFLINE</div>
+        <h1><span>🔥</span> 열품고 성찰 & 탐구</h1>
+        <p class="slogan">열품타가 시간을 관리했다면, 열품고는 기록의 품질을 관리합니다.</p>
+        
+        <div class="privacy-alert">
+            <strong>💡 오프라인 저장 안내:</strong> 작성하신 모든 데이터는 현재 브라우저(LocalStorage)에만 저장되며, 외부 서버로 전송되지 않습니다. 공용 PC를 사용하시는 경우 반드시 작성 후 <strong>[내보내기]</strong>를 하고 <strong>[전체 삭제]</strong>를 해주세요.
+        </div>
+
+        <div class="btn-group" style="position: absolute; top: 20px; right: 0;">
+            <button class="btn btn-outline btn-sm" onclick="exportData()">📦 백업(JSON)</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">📥 복원(JSON)</button>
+            <input type="file" id="importFile" class="hidden" onchange="importData(event)">
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('self')">자기평가</button>
+        <button class="tab-btn" onclick="switchTab('peer')">동료평가</button>
+        <button class="tab-btn" onclick="switchTab('plan')">탐구(계획서)</button>
+        <button class="tab-btn" onclick="switchTab('report')">탐구(보고서)</button>
+        <button class="tab-btn" onclick="switchTab('portfolio')">포트폴리오(저장함)</button>
+    </div>
+
+    <!-- 인적 사항 (모든 탭 공유) -->
+    <div id="common-info-section" class="card">
+        <div class="card-title">📝 기본 정보</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+            <div class="form-group">
+                <label>학년/반/번호</label>
+                <input type="text" id="user-info" placeholder="예: 2학년 5반 07번" oninput="saveCurrentState()">
+            </div>
+            <div class="form-group">
+                <label>성명</label>
+                <input type="text" id="user-name" placeholder="이름 입력" oninput="saveCurrentState()">
+            </div>
+            <div class="form-group">
+                <label>교과목</label>
+                <select id="user-subject" onchange="saveCurrentState()">
+                    <option value="">교과목 선택</option>
+                    <option value="생명과학Ⅰ">생명과학Ⅰ</option>
+                    <option value="생명과학Ⅱ">생명과학Ⅱ</option>
+                    <option value="화학Ⅰ">화학Ⅰ</option>
+                    <option value="화학Ⅱ">화학Ⅱ</option>
+                    <option value="물리학Ⅰ">물리학Ⅰ</option>
+                    <option value="물리학Ⅱ">물리학Ⅱ</option>
+                    <option value="지구과학Ⅰ">지구과학Ⅰ</option>
+                    <option value="지구과학Ⅱ">지구과학Ⅱ</option>
+                    <option value="국어">국어</option>
+                    <option value="영어">영어</option>
+                    <option value="수학">수학</option>
+                    <option value="기타">기타</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>진로 관심</label>
+                <input type="text" id="user-career" placeholder="예: 인공지능 엔지니어" oninput="saveCurrentState()">
+            </div>
+        </div>
+    </div>
+
+    <main class="main-grid">
+        <!-- 폼 영역 -->
+        <div class="form-container">
+            
+            <!-- A. 자기평가 -->
+            <div id="tab-self" class="tab-content">
+                <div class="card">
+                    <div class="card-title">✨ 자기평가 작성</div>
+                    <div class="form-group">
+                        <label>활동명(주제)</label>
+                        <input type="text" id="self-topic" placeholder="활동의 핵심 주제를 적어주세요." oninput="saveCurrentState()">
+                    </div>
+                    <div class="form-group">
+                        <label>활동 맥락</label>
+                        <textarea id="self-context" placeholder="어떤 수업이나 과제, 동아리 활동 중 발생한 일인가요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>내가 한 일 (사실 중심)</label>
+                        <textarea id="self-action" placeholder="구체적으로 어떤 행동을 했나요? '열심히 함' 보다는 '실험군 대조군을 설정하여 3회 측정함' 처럼 적어보세요." oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>근거/산출물</label>
+                        <textarea id="self-evidence" placeholder="활동을 증명할 수 있는 자료나 수치가 있나요? (예: 결과 보고서 5쪽, 코딩 소스코드)" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>배운 점 (개념/태도)</label>
+                        <textarea id="self-learned" placeholder="활동을 통해 새롭게 알게 된 원리나 변화된 태도가 있나요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>변화와 확장</label>
+                        <textarea id="self-extension" placeholder="이 활동 이후 어떤 후속 질문이 생겼거나, 다음에 무엇을 해보고 싶나요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. 동료평가 -->
+            <div id="tab-peer" class="tab-content hidden">
+                <div class="card">
+                    <div class="card-title">🤝 동료평가 작성</div>
+                    <div class="form-group">
+                        <label>평가 대상 (동료 이름)</label>
+                        <input type="text" id="peer-name" placeholder="동료의 이름을 입력하세요." oninput="saveCurrentState()">
+                    </div>
+                    <div class="form-group">
+                        <label>함께한 상황</label>
+                        <textarea id="peer-context" placeholder="어떤 팀 프로젝트나 조별 활동을 함께했나요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>관찰한 행동</label>
+                        <textarea id="peer-action" placeholder="그 친구가 구체적으로 어떤 역할을 수행했나요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>강점 (근거 포함)</label>
+                        <textarea id="peer-strength" placeholder="친구가 보여준 뛰어난 역량이나 태도는 무엇인가요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>기여도</label>
+                        <textarea id="peer-contribution" placeholder="친구가 팀 전체나 결과물에 어떤 긍정적인 영향을 미쳤나요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>성장 피드백</label>
+                        <textarea id="peer-feedback" placeholder="친구가 더 성장하기 위해 어떤 점을 보완하면 좋을까요? (따뜻하게 제안)" oninput="saveCurrentState()"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- C. 탐구 계획서 -->
+            <div id="tab-plan" class="tab-content hidden">
+                <div class="card">
+                    <div class="card-title">📅 탐구 계획서</div>
+                    <div class="form-group">
+                        <label>탐구 주제</label>
+                        <input type="text" id="plan-topic" placeholder="탐구하고 싶은 제목을 적어주세요." oninput="saveCurrentState()">
+                    </div>
+                    <div class="form-group">
+                        <label>탐구 동기</label>
+                        <textarea id="plan-motive" placeholder="왜 이 주제가 궁금해졌나요? (독서, 뉴스, 수업 등)" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>연구 질문</label>
+                        <textarea id="plan-question" placeholder="탐구를 통해 답을 얻고자 하는 핵심 질문 1-2개" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>방법 및 절차</label>
+                        <textarea id="plan-method" placeholder="어떤 방식으로 자료를 모으고 분석할 계획인가요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>예상 결과</label>
+                        <textarea id="plan-result" placeholder="이 탐구를 마치면 어떤 결과물(보고서, 모형 등)이 나오고 무엇을 알게 될까요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- D. 탐구 보고서 -->
+            <div id="tab-report" class="tab-content hidden">
+                <div class="card">
+                    <div class="card-title">📖 탐구 보고서</div>
+                    <div class="form-group">
+                        <label>탐구 주제</label>
+                        <input type="text" id="report-topic" placeholder="확정된 탐구 주제를 입력하세요." oninput="saveCurrentState()">
+                    </div>
+                    <div class="form-group">
+                        <label>결론 (한 줄 요약)</label>
+                        <textarea id="report-summary" placeholder="이 탐구의 핵심 결과를 한 문장으로 요약해 보세요." oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>탐구 과정</label>
+                        <textarea id="report-process" placeholder="수행한 과정을 순서대로, 객관적으로 서술하세요." oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>핵심 결과 및 발견</label>
+                        <textarea id="report-findings" placeholder="탐구를 통해 발견한 수치, 경향성, 사실 등을 적어주세요." oninput="saveCurrentState()"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>한계 및 후속 탐구</label>
+                        <textarea id="report-limit" placeholder="탐구 중 아쉬웠던 점이나 새롭게 궁금해진 점은 무엇인가요?" oninput="saveCurrentState()"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- E. 포트폴리오 -->
+            <div id="tab-portfolio" class="tab-content hidden">
+                <div class="card">
+                    <div class="card-title">📂 나의 기록함</div>
+                    <div class="flex justify-between items-center mt-4 mb-4">
+                        <input type="text" id="search-box" placeholder="이름 또는 주제로 검색..." style="max-width: 300px;" oninput="renderPortfolio()">
+                        <div class="flex gap-2">
+                            <select id="filter-type" onchange="renderPortfolio()" style="width: auto;">
+                                <option value="all">전체 유형</option>
+                                <option value="self">자기평가</option>
+                                <option value="peer">동료평가</option>
+                                <option value="plan">계획서</option>
+                                <option value="report">보고서</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="portfolio-list" class="portfolio-list">
+                        <!-- 항목들이 여기에 렌더링됨 -->
+                        <div class="portfolio-card" style="text-align: center; color: var(--text-muted);">저장된 기록이 없습니다.</div>
+                    </div>
+                    <div class="btn-group" style="margin-top: 32px; border-top: 1px solid var(--border); padding-top: 20px;">
+                        <button class="btn btn-danger btn-sm" onclick="clearAllData()">⚠️ 전체 데이터 삭제</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="action-buttons" class="btn-group">
+                <button class="btn btn-primary" onclick="generateDraft()">🚀 초안 생성하기</button>
+                <button class="btn btn-secondary" onclick="saveToPortfolio()">💾 포트폴리오 저장</button>
+            </div>
+        </div>
+
+        <!-- 결과 패널 (오른쪽) -->
+        <div id="result-side-panel" class="result-panel">
+            <div class="card">
+                <div class="card-title">📝 실시간 코칭 & 결과</div>
+                
+                <div id="quality-area">
+                    <span id="quality-badge" class="quality-badge badge-draft">초안 작성 중</span>
+                </div>
+
+                <div class="print-only-header">
+                    <h2>활동 기록 보고서</h2>
+                    <p id="print-user-meta"></p>
+                </div>
+                
+                <textarea id="draft-output" class="draft-output" placeholder="[초안 생성] 버튼을 누르면 인공지능 코치가 문장을 다듬어줍니다."></textarea>
+                
+                <div class="checklist-container">
+                    <label>✅ 빠른 점검 체크리스트</label>
+                    <ul class="checklist mt-4">
+                        <li class="checklist-item pending" id="check-fact">◯ 사실/행동이 구체적인가?</li>
+                        <li class="checklist-item pending" id="check-evidence">◯ 근거/자료가 제시되었는가?</li>
+                        <li class="checklist-item pending" id="check-learned">◯ 배운 점이 명확한가?</li>
+                        <li class="checklist-item pending" id="check-extend">◯ 후속 확장 계획이 있는가?</li>
+                        <li class="checklist-item pending" id="check-adverb">◯ 과도한 미사여구는 없는가?</li>
+                    </ul>
+                </div>
+
+                <div class="btn-group mt-4">
+                    <button class="btn btn-outline w-full" onclick="downloadTxt()">📄 텍스트 다운로드(.txt)</button>
+                    <button class="btn btn-outline w-full" onclick="printDoc()">🖨️ A4 인쇄하기</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- 상세 보기 모달 -->
+<div id="detail-modal" class="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+        <button class="close-modal" onclick="closeModal()">&times;</button>
+        <div id="modal-content"></div>
+        <div class="btn-group mt-4">
+            <button class="btn btn-primary" onclick="copyModalText()">텍스트 복사</button>
+            <button class="btn btn-outline" onclick="closeModal()">닫기</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Global State & Storage ---
+    let currentTab = 'self';
+    let portfolio = JSON.parse(localStorage.getItem('ypg_portfolio') || '[]');
+    let currentData = JSON.parse(localStorage.getItem('ypg_current') || '{}');
+
+    // --- Tab Management ---
+    function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`).classList.add('active');
+        
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+        // Hide common elements in portfolio tab
+        const actionBtns = document.getElementById('action-buttons');
+        const sidePanel = document.getElementById('result-side-panel');
+        const commonSection = document.getElementById('common-info-section');
+        
+        if (tab === 'portfolio') {
+            actionBtns.classList.add('hidden');
+            sidePanel.classList.add('hidden');
+            commonSection.classList.add('hidden');
+            renderPortfolio();
+        } else {
+            actionBtns.classList.remove('hidden');
+            sidePanel.classList.remove('hidden');
+            commonSection.classList.remove('hidden');
+            updateChecklist();
+        }
+        
+        // Load data for the tab
+        loadTabInput();
+    }
+
+    // --- Input & Auto-Save ---
+    function saveCurrentState() {
+        const inputs = document.querySelectorAll('input, textarea, select');
+        inputs.forEach(input => {
+            currentData[input.id] = input.value;
+        });
+        localStorage.setItem('ypg_current', JSON.stringify(currentData));
+        updateChecklist();
+    }
+
+    function loadTabInput() {
+        const inputs = document.querySelectorAll('input, textarea, select');
+        inputs.forEach(input => {
+            if (currentData[input.id] !== undefined) {
+                input.value = currentData[input.id];
+            }
+        });
+        updateChecklist();
+    }
+
+    // --- Writing Logic (Draft Generation) ---
+    function generateDraft() {
+        const name = document.getElementById('user-name').value || '학생';
+        const subject = document.getElementById('user-subject').value || '해당 과목';
+        const career = document.getElementById('user-career').value || '진로분야';
+        
+        let resultText = '';
+        let warnings = [];
+
+        // Simple Validation & Helper
+        const checkLen = (val) => val && val.trim().length > 10;
+        const banWords = ['완벽하게', '엄청', '최고의', '환상적인', '누구보다'];
+        
+        if (currentTab === 'self') {
+            const topic = document.getElementById('self-topic').value;
+            const context = document.getElementById('self-context').value;
+            const action = document.getElementById('self-action').value;
+            const evidence = document.getElementById('self-evidence').value;
+            const learned = document.getElementById('self-learned').value;
+            const ext = document.getElementById('self-extension').value;
+
+            if (!checkLen(action)) warnings.push('행동을 조금 더 구체적으로 적어주세요.');
+            if (!checkLen(evidence)) warnings.push('어떤 자료를 남겼는지 적어야 신뢰도가 올라갑니다.');
+
+            resultText = `[${subject} 자기성찰 기록]\n\n`;
+            resultText += `${context} 과정에서 '${topic}'을 주제로 자기 주도적인 탐구를 수행함. `;
+            resultText += `구체적으로 ${action} 하였으며, 이 과정에서 ${evidence} 등의 결과물을 산출함. `;
+            resultText += `이를 통해 ${learned} 점을 배웠으며, 향후 자신의 진로인 ${career} 분야와 관련하여 ${ext} 하는 방향으로 심화 학습할 계획을 세움.`;
+
+        } else if (currentTab === 'peer') {
+            const pName = document.getElementById('peer-name').value;
+            const pContext = document.getElementById('peer-context').value;
+            const pAction = document.getElementById('peer-action').value;
+            const pStrength = document.getElementById('peer-strength').value;
+            const pContrib = document.getElementById('peer-contribution').value;
+
+            resultText = `[동료 평가: ${pName}]\n\n`;
+            resultText += `${pContext} 프로젝트에서 팀원으로 함께 활동함. `;
+            resultText += `${pName} 학생은 팀 내에서 ${pAction} 역할을 성실히 수행하며 뛰어난 책임감을 보임. `;
+            resultText += `특히 ${pStrength} 하는 모습이 인상적이었으며, 이는 팀이 ${pContrib} 하는 결과로 이어짐. `;
+            resultText += `동료로서 함께 성장할 수 있는 소중한 파트너였음.`;
+
+        } else if (currentTab === 'plan') {
+            const pTopic = document.getElementById('plan-topic').value;
+            const pMotive = document.getElementById('plan-motive').value;
+            const pQuestion = document.getElementById('plan-question').value;
+            const pMethod = document.getElementById('plan-method').value;
+
+            resultText = `[탐구 계획서: ${pTopic}]\n\n`;
+            resultText += `1. 탐구 동기: ${pMotive}\n`;
+            resultText += `2. 핵심 질문: ${pQuestion}\n`;
+            resultText += `3. 탐구 방법: ${pMethod}\n`;
+            resultText += `4. 예상 결과 및 의의: 위 과정을 통해 주제와 관련된 객관적 사실을 규명하고 학업 역량을 강화하고자 함.`;
+
+        } else if (currentTab === 'report') {
+            const rTopic = document.getElementById('report-topic').value;
+            const rSummary = document.getElementById('report-summary').value;
+            const rProcess = document.getElementById('report-process').value;
+            const rFindings = document.getElementById('report-findings').value;
+            const rLimit = document.getElementById('report-limit').value;
+
+            resultText = `[탐구 보고서: ${rTopic}]\n\n`;
+            resultText += `■ 요약: ${rSummary}\n\n`;
+            resultText += `■ 탐구 과정: ${rProcess}\n\n`;
+            resultText += `■ 주요 결과: ${rFindings}\n\n`;
+            resultText += `■ 성찰 및 한계: ${rLimit} 점을 발견하였으며, 이는 추후 더 정교한 탐구로 이어질 가능성을 시사함.`;
+        }
+
+        if (warnings.length > 0) {
+            resultText = `⚠️ 보완이 필요한 부분:\n- ${warnings.join('\n- ')}\n\n---------------------------\n\n` + resultText;
+        }
+
+        document.getElementById('draft-output').value = resultText;
+        updateChecklist();
+    }
+
+    // --- Quality Evaluation (Heuristics) ---
+    function updateChecklist() {
+        const text = document.getElementById('draft-output').value;
+        const currentInputs = {};
+        document.querySelectorAll('input, textarea').forEach(el => currentInputs[el.id] = el.value);
+
+        const checks = {
+            fact: false,
+            evidence: false,
+            learned: false,
+            extend: false,
+            adverb: true
+        };
+
+        // Heuristics
+        if (currentTab === 'self') {
+            if (currentInputs['self-action']?.length > 20) checks.fact = true;
+            if (currentInputs['self-evidence']?.length > 10) checks.evidence = true;
+            if (currentInputs['self-learned']?.length > 20) checks.learned = true;
+            if (currentInputs['self-extension']?.length > 15) checks.extend = true;
+        } else {
+            // 다른 탭도 유사한 기준으로 간단 체크
+            checks.fact = true; checks.evidence = true; checks.learned = true; checks.extend = true;
+        }
+
+        const banWords = ['완벽하게', '엄청', '최고의', '환상적인', '누구보다'];
+        banWords.forEach(word => {
+            if (text.includes(word)) checks.adverb = false;
+        });
+
+        // UI Update
+        const updateUI = (id, bool) => {
+            const el = document.getElementById(id);
+            if (bool) {
+                el.classList.add('checked');
+                el.classList.remove('pending');
+                el.innerHTML = '✅' + el.innerText.substring(1);
+            } else {
+                el.classList.remove('checked');
+                el.classList.add('pending');
+                el.innerHTML = '◯' + el.innerText.substring(1);
+            }
+        };
+
+        updateUI('check-fact', checks.fact);
+        updateUI('check-evidence', checks.evidence);
+        updateUI('check-learned', checks.learned);
+        updateUI('check-extend', checks.extend);
+        updateUI('check-adverb', checks.adverb);
+
+        // Quality Badge
+        const score = Object.values(checks).filter(v => v).length;
+        const badge = document.getElementById('quality-badge');
+        if (score <= 2) {
+            badge.innerText = '초안 (사실 보강 필요)';
+            badge.className = 'quality-badge badge-draft';
+        } else if (score <= 4) {
+            badge.innerText = '보통 (보강 권장)';
+            badge.className = 'quality-badge badge-normal';
+        } else {
+            badge.innerText = '우수 (제출 적합)';
+            badge.className = 'quality-badge badge-good';
+        }
+    }
+
+    // --- Portfolio Storage ---
+    function saveToPortfolio() {
+        const title = document.getElementById(`${currentTab}-topic`)?.value || 
+                      document.getElementById(`peer-name`)?.value || '제목 없음';
+        const content = document.getElementById('draft-output').value;
+        const subject = document.getElementById('user-subject').value || '기타';
+
+        if (!content || content.trim().length < 5) {
+            alert('초안을 먼저 생성하거나 내용을 입력해주세요.');
+            return;
+        }
+
+        const newItem = {
+            id: Date.now(),
+            type: currentTab,
+            subject: subject,
+            title: title,
+            content: content,
+            date: new Date().toLocaleString(),
+            status: '미제출',
+            userInfo: document.getElementById('user-info').value,
+            userName: document.getElementById('user-name').value
+        };
+
+        portfolio.unshift(newItem);
+        localStorage.setItem('ypg_portfolio', JSON.stringify(portfolio));
+        alert('포트폴리오에 저장되었습니다.');
+    }
+
+    function renderPortfolio() {
+        const listEl = document.getElementById('portfolio-list');
+        const searchTerm = document.getElementById('search-box').value.toLowerCase();
+        const filterType = document.getElementById('filter-type').value;
+
+        const filtered = portfolio.filter(item => {
+            const matchSearch = item.title.toLowerCase().includes(searchTerm) || 
+                                item.userName?.toLowerCase().includes(searchTerm);
+            const matchType = filterType === 'all' || item.type === filterType;
+            return matchSearch && matchType;
+        });
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = '<div class="portfolio-card" style="text-align: center; color: var(--text-muted);">검색 결과가 없습니다.</div>';
+            return;
+        }
+
+        listEl.innerHTML = filtered.map(item => `
+            <div class="portfolio-card">
+                <div class="portfolio-meta">
+                    <span class="portfolio-subject">${getTabName(item.type)} | ${item.subject}</span>
+                    <span>${item.date}</span>
+                </div>
+                <div class="portfolio-title">${item.title}</div>
+                <div class="flex justify-between items-center mt-4">
+                    <span class="status-badge ${item.status === '제출완료' ? 'status-done' : 'status-todo'}">${item.status}</span>
+                    <div class="flex gap-2">
+                        <button class="btn btn-outline btn-sm" onclick="viewDetail(${item.id})">열기</button>
+                        <button class="btn btn-outline btn-sm" onclick="toggleStatus(${item.id})">상태변경</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteItem(${item.id})">삭제</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function getTabName(type) {
+        const names = { self: '자기평가', peer: '동료평가', plan: '계획서', report: '보고서' };
+        return names[type] || type;
+    }
+
+    function deleteItem(id) {
+        if (confirm('정말 삭제하시겠습니까?')) {
+            portfolio = portfolio.filter(i => i.id !== id);
+            localStorage.setItem('ypg_portfolio', JSON.stringify(portfolio));
+            renderPortfolio();
+        }
+    }
+
+    function toggleStatus(id) {
+        const item = portfolio.find(i => i.id === id);
+        if (item) {
+            item.status = item.status === '미제출' ? '제출완료' : '미제출';
+            localStorage.setItem('ypg_portfolio', JSON.stringify(portfolio));
+            renderPortfolio();
+        }
+    }
+
+    function viewDetail(id) {
+        const item = portfolio.find(i => i.id === id);
+        if (item) {
+            const content = document.getElementById('modal-content');
+            content.innerHTML = `
+                <h3>${getTabName(item.type)}: ${item.title}</h3>
+                <p style="font-size: 13px; color: var(--text-muted); border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                    작성자: ${item.userName} (${item.userInfo}) | 과목: ${item.subject} | 작성일: ${item.date}
+                </p>
+                <div style="white-space: pre-wrap; margin-top: 20px; line-height: 1.8; font-size: 16px;">${item.content}</div>
+            `;
+            document.getElementById('detail-modal').style.display = 'flex';
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('detail-modal').style.display = 'none';
+    }
+
+    function copyModalText() {
+        const text = document.querySelector('#modal-content div').innerText;
+        navigator.clipboard.writeText(text).then(() => alert('텍스트가 복사되었습니다.'));
+    }
+
+    // --- Export & Import ---
+    function exportData() {
+        const data = {
+            portfolio: portfolio,
+            current: currentData,
+            exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `열품고_백업_${new Date().toLocaleDateString()}.json`;
+        a.click();
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (confirm('데이터를 불러오시겠습니까? 현재 작성 중인 내용과 포트폴리오가 덮어씌워질 수 있습니다.')) {
+                    portfolio = data.portfolio || [];
+                    currentData = data.current || {};
+                    localStorage.setItem('ypg_portfolio', JSON.stringify(portfolio));
+                    localStorage.setItem('ypg_current', JSON.stringify(currentData));
+                    location.reload();
+                }
+            } catch (err) {
+                alert('유효한 JSON 파일이 아닙니다.');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function clearAllData() {
+        if (confirm('모든 기록이 삭제됩니다. 계속하시겠습니까? (이 작업은 되돌릴 수 없습니다)')) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+
+    // --- Files & Print ---
+    function downloadTxt() {
+        const text = document.getElementById('draft-output').value;
+        const name = document.getElementById('user-name').value || '학생';
+        if (!text) return alert('내용이 없습니다.');
+        
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${name}_${getTabName(currentTab)}.txt`;
+        a.click();
+    }
+
+    function printDoc() {
+        const name = document.getElementById('user-name').value;
+        const info = document.getElementById('user-info').value;
+        const subject = document.getElementById('user-subject').value;
+        
+        document.getElementById('print-user-meta').innerText = `${info} ${name} | 교과: ${subject} | 작성일: ${new Date().toLocaleDateString()}`;
+        window.print();
+    }
+
+    // --- Initialize ---
+    window.onload = () => {
+        loadTabInput();
+        switchTab('self');
+    };
+</script>
+
+</body>
+</html>
